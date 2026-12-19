@@ -68,13 +68,26 @@ jobs:
 
   SCA:
     name: SCA - Go dependencies
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v4
 
+      - name: Setup Go for manual vulnerability scan
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+          cache-dependency-path: src-go/go.mod
+
+      - name: Scan Go dependencies
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: src-go
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+
       - uses: actions/dependency-review-action@v4
+        if: github.event_name == 'pull_request'
         with:
           # fail-on-severity: high
           warn-only: true
