@@ -16,7 +16,7 @@ Ambas APIs exponen los mismos endpoints:
 | App | Lenguaje | Puerto | Directorio |
 |-----|----------|--------|------------|
 | Python (Flask + Gunicorn) | Python 3.13 | 5000 | `src/` |
-| Go (net/http) | Go 1.23 | 8080 | `src-go/` |
+| Go (net/http) | Go 1.26.12 | 8080 | `src-go/` |
 
 ## Estructura del proyecto
 
@@ -41,7 +41,7 @@ src-go/
   main.go                 # Aplicación Go
   main_test.go            # Tests unitarios
   go.mod                  # Módulo Go
-  Dockerfile              # Imagen multi-stage (Go 1.23)
+  Dockerfile              # Imagen multi-stage (Go 1.26.12)
 k8s/                      # Manifiestos Kubernetes — Python app
   deployment.yml          # 2 réplicas, rolling update, security context
   service.yml             # ClusterIP (80 → 5000)
@@ -73,7 +73,7 @@ Se ejecuta en push y PR a `main` cuando hay cambios en `src-go/`.
 |-----|-------------|--------|
 | Test | `go test -v -race ./...` | siempre |
 | SAST | CodeQL (Go, queries `security-extended`) | siempre |
-| SCA | `dependency-review-action` | solo PRs |
+| SCA | `dependency-review-action` en PRs; `govulncheck` en ejecuciones manuales | PRs y workflow_dispatch |
 | Container Security | Anchore/Grype → SARIF a GitHub Security | siempre |
 
 ### CD Python — `cd.yml`
@@ -177,7 +177,7 @@ Configuración recomendada para `production`:
 | Herramienta | macOS | Linux/Windows |
 |-------------|-------|---------------|
 | Python 3.x | `brew install python` | [python.org](https://www.python.org/downloads/) |
-| Go 1.23+ | `brew install go` | [go.dev/dl](https://go.dev/dl/) |
+| Go 1.26.12+ | `brew install go` | [go.dev/dl](https://go.dev/dl/) |
 | Docker | [Docker Desktop](https://docs.docker.com/desktop/install/mac-install/) | [Docker Desktop](https://docs.docker.com/desktop/) |
 
 ### Python

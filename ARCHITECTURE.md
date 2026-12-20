@@ -31,7 +31,7 @@ El proyecto expone dos APIs idénticas en funcionalidad (Python Flask y Go) desp
 | Ingress Controller | Traefik (namespace `traefik`, Helm, tipo `LoadBalancer`) | Traefik (mismo setup) |
 | CI/CD | GitHub Actions | GitHub Actions |
 | SAST | CodeQL (`security-extended`) | CodeQL (`security-extended`) |
-| SCA | `dependency-review-action` (solo PRs) | `dependency-review-action` (solo PRs) |
+| SCA | `dependency-review-action` en PRs; Go usa además `govulncheck` en ejecuciones manuales | `dependency-review-action` en PRs; Go usa además `govulncheck` en ejecuciones manuales |
 | Container Scan | Anchore/Grype → SARIF a GitHub Security | Anchore/Grype → SARIF a GitHub Security |
 
 El cloud destino se controla con la variable de repositorio `CLOUD_PROVIDER` (`azure` o `aws`). Los workflows leen ese valor en runtime para decidir el path de autenticación, build y deploy.
@@ -93,7 +93,7 @@ if __name__ == '__main__':
 | Framework | `net/http` estándar |
 | Puerto | `8080` (configurable vía `PORT` env var) |
 | Módulo | `src-go/go.mod` |
-| Runtime | Go 1.23 |
+| Runtime | Go 1.26.12 |
 
 **Endpoints:**
 
@@ -149,7 +149,7 @@ CMD ["gunicorn", "--bind", "0.0.0.0:5000", "app:app"]
 ### 3.2 Go — `src-go/Dockerfile`
 
 ```dockerfile
-FROM golang:1.23-alpine AS builder
+FROM golang:1.26.12-alpine AS builder
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
@@ -168,7 +168,7 @@ CMD ["./server"]
 
 | Aspecto | Detalle |
 |---------|---------|
-| Stage 1 | `golang:1.23-alpine` — compila el binario |
+| Stage 1 | `golang:1.26.12-alpine` — compila el binario |
 | Stage 2 | `alpine:3.20` — imagen final mínima |
 | CGO | Deshabilitado (`CGO_ENABLED=0`) → binario estático |
 | Usuario | `appuser` uid/gid 1000 — no root |
@@ -337,9 +337,9 @@ Idéntico al de Python. Target: `deployment/ed-team-app-go`.
 
 | Job | Condición | Herramienta | Detalles |
 |-----|-----------|-------------|---------|
-| `test` | siempre | `go test` | `go-version: 1.23`, `cache-dependency-path: src-go/go.mod`, `go test -v -race ./...` en `src-go/` |
+| `test` | siempre | `go test` | `go-version: 1.26.12`, `cache-dependency-path: src-go/go.mod`, `go test -v -race ./...` en `src-go/` |
 | `SAST` | siempre | CodeQL | Language: `go`, `build-mode: autobuild`, queries: `security-extended` |
-| `SCA` | solo PRs | `dependency-review-action@v4` | igual que Python |
+| `SCA` | PRs y workflow_dispatch | `dependency-review-action@v4` en PRs; `govulncheck` en ejecuciones manuales |
 | `Container_security` | siempre | Anchore `scan-action@v6` | Construye imagen de `src-go/Dockerfile`, `fail-build: false`, `severity-cutoff: high` |
 
 ---
@@ -433,7 +433,7 @@ Los jobs `promote_azure`, `promote_aws` y `release` corren en paralelo (todos de
 
 #### Job: `build_once` (outputs: `short-sha`, `ghcr-owner-lc`, `ghcr-tag`, `ghcr-image`, `ghcr-digest`)
 
-1. Checkout + setup Go 1.23
+1. Checkout + setup Go 1.26.12
 2. `go test -v -race ./...`
 3. `short_sha = git rev-parse --short HEAD`
 4. `owner_lc = lowercase(GITHUB_REPOSITORY_OWNER)` (necesario porque GHCR es case-sensitive)
@@ -665,7 +665,7 @@ Guia operativa completa y checklist final:
 | Control | Herramienta | Alcance |
 |---------|-------------|---------|
 | SAST | CodeQL (`security-extended`) | Python y Go, en push y PR |
-| SCA | `dependency-review-action` | Python y Go, solo en PRs |
+| SCA | `dependency-review-action` | Python y Go en PRs; `govulncheck` para Go en ejecuciones manuales |
 | Container scanning | Anchore/Grype | Python y Go, en push y PR — result SARIF en GitHub Security |
 | Non-root containers | `runAsUser: 1000`, `runAsNonRoot: true` | Ambas apps en K8s |
 | Read-only filesystem | `readOnlyRootFilesystem: true` | Ambas apps (con `/tmp` como `emptyDir`) |

@@ -31,7 +31,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.23'
+          go-version: '1.26.12'
           cache-dependency-path: src-go/go.mod
 
       - name: Run tests
@@ -78,7 +78,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         uses: actions/setup-go@v5
         with:
-          go-version: '1.23'
+          go-version: '1.26.12'
           cache-dependency-path: src-go/go.mod
 
       - name: Scan Go dependencies
