@@ -1,4 +1,4 @@
-FROM golang:1.26.12-alpine AS builder
+FROM golang:1.26.12-alpine3.25 AS builder
 
 WORKDIR /app
 COPY go.mod go.sum ./
@@ -6,7 +6,7 @@ RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -o server .
 
-FROM alpine:3.20
+FROM alpine:3.25
 
 RUN addgroup -g 1000 appgroup && \
     adduser -u 1000 -G appgroup -D appuser
